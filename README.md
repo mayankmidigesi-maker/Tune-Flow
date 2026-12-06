@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎧 Spotify AI DJ & Algorithmic Music Recommender
+# 🎧 Tune Flow & Algorithmic Music Recommender
 
 [![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0+-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
@@ -178,7 +178,7 @@ http://localhost:5000
 
 ## 👤 Author
 
-- **Burela Bhavan** - [@BurelaBhavan](https://github.com/BurelaBhavan)
+- **Mayank Midigesi** - [@mayankmidigesi-maker](https://github.com/mayankmidigesi-maker)
 
 ---
 
