@@ -110,18 +110,19 @@ body {
 .brand-icon-wrap {
   width: 38px;
   height: 38px;
-  background: linear-gradient(135deg, var(--spotify-green), #0d7530);
-  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed, #06b6d4);
+  color: #fff;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 18px var(--spotify-green-glow);
+  box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
   animation: pulse-glow 3s infinite alternate;
 }
 
 @keyframes pulse-glow {
-  0% { box-shadow: 0 4px 14px rgba(29, 185, 84, 0.3); }
-  100% { box-shadow: 0 4px 24px rgba(29, 185, 84, 0.7); }
+  0% { box-shadow: 0 4px 14px rgba(124, 58, 237, 0.25); }
+  100% { box-shadow: 0 4px 24px rgba(6, 182, 212, 0.55); }
 }
 
 .brand-icon-wrap svg {
