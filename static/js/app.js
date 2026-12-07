@@ -293,14 +293,18 @@ async function loadInitialSongs() {
 }
 
 async function fetchAndRenderTracks() {
+  const requestedQuery = state.searchQuery;
   try {
     let url = `/api/songs?limit=30`;
-    if (state.searchQuery) url += `&query=${encodeURIComponent(state.searchQuery)}`;
+    if (requestedQuery) url += `&query=${encodeURIComponent(requestedQuery)}`;
     if (state.currentGenre) url += `&genre=${encodeURIComponent(state.currentGenre)}`;
     if (state.currentMood >= 0) url += `&mood=${state.currentMood}`;
 
     const res = await fetch(url);
+    if (!res.ok) throw new Error(`Search request failed (${res.status})`);
     const data = await res.json();
+    // Ignore an older response if the user has already entered a newer query.
+    if (requestedQuery !== state.searchQuery) return;
     renderTrackTable(data.songs || []);
 
     const countLabel = document.getElementById('trackCountBadge');
@@ -318,6 +322,9 @@ async function fetchAndRenderTracks() {
     }
   } catch (err) {
     console.error("Error fetching tracks:", err);
+    if (requestedQuery === state.searchQuery) {
+      trackTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:40px; color:var(--text-muted)">Search couldn’t load. Check your connection and try again.</td></tr>`;
+    }
   }
 }
 

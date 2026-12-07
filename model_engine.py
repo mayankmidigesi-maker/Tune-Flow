@@ -206,9 +206,9 @@ class MusicModelEngine:
         if query:
             q = query.strip().lower()
             mask = (
-                sub['track_name'].str.lower().str.contains(q, na=False) |
-                sub['track_artist'].str.lower().str.contains(q, na=False) |
-                sub['track_album_name'].str.lower().str.contains(q, na=False)
+                sub['track_name'].fillna('').astype(str).str.lower().str.contains(q, regex=False) |
+                sub['track_artist'].fillna('').astype(str).str.lower().str.contains(q, regex=False) |
+                sub['track_album_name'].fillna('').astype(str).str.lower().str.contains(q, regex=False)
             )
             sub = sub[mask]
             
