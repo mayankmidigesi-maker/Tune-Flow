@@ -632,13 +632,22 @@ async function fetchRecommendations(songId, playImmediate = false) {
     const res = await fetch(url);
     const data = await res.json();
 
-    if (!data || !data.upcomingQueue) return;
+    const recommendations = data && (data.upcoming_queue || data.upcomingQueue);
+    if (!Array.isArray(recommendations)) return;
     // Ignore a slow recommendation response if the listener has moved on.
     if (!state.currentSong || state.currentSong.id !== songId) return;
 
-    state.upcomingQueue = [...data.upcomingQueue];
-    state.nextPredictedSong = data.primary_next || (data.upcomingQueue.length > 0 ? data.upcomingQueue[0] : null);
+    state.upcomingQueue = [...recommendations];
+    state.nextPredictedSong = data.primary_next || (recommendations.length > 0 ? recommendations[0] : null);
     state.recommendationForSongId = songId;
+
+    // Recommendations can be outside the currently rendered library page.
+    // Cache them so their artwork can be resolved even when they aren't in the table.
+    [data.current_song, data.primary_next, ...recommendations].forEach((recommendedSong) => {
+      if (recommendedSong && recommendedSong.id != null) {
+        state.trackCache.set(recommendedSong.id, recommendedSong);
+      }
+    });
 
     if (playImmediate && state.nextPredictedSong) {
       loadSong(state.nextPredictedSong, true);
@@ -1076,15 +1085,44 @@ async function fetchArtworkThumbnail(songId, imgElement) {
   const song = state.trackCache.get(songId);
   if (!song) return;
 
+  const requestedSongId = String(songId);
+  imgElement.dataset.songid = requestedSongId;
+  imgElement.alt = `Artwork for ${song.title} by ${song.artist}`;
+  // Show unique, local artwork immediately; replace it with real cover art if found.
+  imgElement.src = makeGeneratedArtwork(song);
+
   try {
     const res = await fetch(`/api/preview?id=${songId}`);
     const data = await res.json();
-    if (data.artwork_url) {
+    if (imgElement.dataset.songid === requestedSongId && data.artwork_url) {
       imgElement.src = data.artwork_url;
     }
   } catch (e) {
-    // Ignore thumbnail error and keep placeholder
+    // Keep the track-specific local artwork when the remote lookup fails.
   }
+}
+
+function makeGeneratedArtwork(song) {
+  const source = `${song.id}|${song.title}|${song.artist}|${song.genre}`;
+  let hash = 2166136261;
+  for (let i = 0; i < source.length; i++) {
+    hash ^= source.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  const hue = (hash >>> 0) % 360;
+  const secondHue = (hue + 70 + ((hash >>> 8) % 90)) % 360;
+  const label = escapeHtml(String(song.genre || 'Music').toUpperCase().slice(0, 20));
+  const moodIcon = escapeHtml(song.mood_icon || '♫');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="hsl(${hue} 78% 42%)"/><stop offset="1" stop-color="hsl(${secondHue} 82% 18%)"/></linearGradient></defs>
+    <rect width="200" height="200" rx="20" fill="url(#bg)"/>
+    <circle cx="154" cy="48" r="60" fill="#fff" opacity=".10"/>
+    <circle cx="34" cy="164" r="72" fill="#fff" opacity=".08"/>
+    <text x="100" y="116" text-anchor="middle" font-size="74" font-family="Arial,sans-serif" fill="#fff">${moodIcon}</text>
+    <text x="100" y="180" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.4" font-family="Arial,sans-serif" fill="#fff">${label}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
 function setDynamicMoodColor(hex) {
