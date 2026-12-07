@@ -17,6 +17,7 @@ const state = {
   isPlaying: false,
   currentMode: 'flow',
   autoplay: true,
+  recommendationForSongId: null,
   currentGenre: '',
   currentMood: -1,
   searchQuery: '',
@@ -412,6 +413,9 @@ async function loadSong(song, autoPlay = true) {
   if (!song) return;
 
   state.currentSong = song;
+  state.nextPredictedSong = null;
+  state.recommendationForSongId = null;
+  state.upcomingQueue = [];
   state.history.push(song);
 
   // Update dynamic mood colors on UI
@@ -542,6 +546,23 @@ function onTrackEnded() {
 }
 
 function playNextSong(userTriggered = false) {
+  // At the end of a track, play the algorithm's primary recommendation first.
+  // A manual Next click continues to respect the user's queued tracks.
+  if (!userTriggered && state.currentSong) {
+    const currentSongId = state.currentSong.id;
+
+    if (state.recommendationForSongId !== currentSongId) {
+      showToast("AI DJ: Finding your next recommendation...");
+      fetchRecommendations(currentSongId, true);
+      return;
+    }
+
+    if (state.nextPredictedSong && state.nextPredictedSong.id !== currentSongId) {
+      loadSong(state.nextPredictedSong, true);
+      return;
+    }
+  }
+
   if (state.upcomingQueue && state.upcomingQueue.length > 0) {
     const nextSong = state.upcomingQueue.shift();
     if (userTriggered) {
@@ -612,9 +633,12 @@ async function fetchRecommendations(songId, playImmediate = false) {
     const data = await res.json();
 
     if (!data || !data.upcomingQueue) return;
+    // Ignore a slow recommendation response if the listener has moved on.
+    if (!state.currentSong || state.currentSong.id !== songId) return;
 
     state.upcomingQueue = [...data.upcomingQueue];
     state.nextPredictedSong = data.primary_next || (data.upcomingQueue.length > 0 ? data.upcomingQueue[0] : null);
+    state.recommendationForSongId = songId;
 
     if (playImmediate && state.nextPredictedSong) {
       loadSong(state.nextPredictedSong, true);
