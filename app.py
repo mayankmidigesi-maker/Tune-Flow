@@ -7,6 +7,7 @@ real-time audio previews, and Dijkstra graph pathfinding.
 from flask import Flask, request, jsonify, send_from_directory
 import os
 import sys
+import hmac
 
 from model_engine import get_engine, MOOD_METADATA
 from audio_fetcher import get_audio_and_artwork
@@ -51,6 +52,28 @@ def index():
 @app.route("/static/<path:filename>")
 def serve_static(filename):
     return send_from_directory(STATIC_DIR, filename)
+
+
+@app.route("/api/internal/slack-test", methods=["POST"])
+def test_slack_notification():
+    """Send a test alert; protect this operational endpoint with a bearer token."""
+    expected_token = os.environ.get("TUNEFLOW_SLACK_TEST_TOKEN", "").strip()
+    if not expected_token:
+        # Keep the endpoint unavailable unless an operator explicitly enables it.
+        return jsonify({"error": "Not found"}), 404
+
+    supplied_token = request.headers.get("Authorization", "")
+    if not hmac.compare_digest(supplied_token, f"Bearer {expected_token}"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    sent = send_slack_notification(
+        ":white_check_mark: *Tune-Flow Flask test notification*\\n"
+        "The Render backend successfully sent a test message to Slack."
+    )
+    if not sent:
+        return jsonify({"error": "Slack notification could not be delivered"}), 503
+
+    return jsonify({"status": "sent", "message": "Slack test notification delivered"}), 200
 
 @app.route("/api/stats", methods=["GET"])
 def api_stats():
