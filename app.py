@@ -10,12 +10,26 @@ import sys
 
 from model_engine import get_engine, MOOD_METADATA
 from audio_fetcher import get_audio_and_artwork
+from slack_notifications import send_slack_notification
 
 # Ensure static folder exists
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 os.makedirs(STATIC_DIR, exist_ok=True)
 
 app = Flask(__name__, static_folder=STATIC_DIR)
+
+@app.errorhandler(500)
+def handle_internal_server_error(error):
+    """Alert the project team without exposing internal details to users."""
+    original = getattr(error, "original_exception", None)
+    error_type = type(original).__name__ if original else type(error).__name__
+    send_slack_notification(
+        ":rotating_light: *Tune-Flow server error*\n"
+        f"Endpoint: {request.path}\n"
+        f"Error type: {error_type}"
+    )
+    return jsonify({"error": "An internal server error occurred."}), 500
+
 
 @app.after_request
 def add_cors_headers(response):
